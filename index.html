@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSA Question Tracker – Thita Patterns</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0f172a; color: #e2e8f0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    select, input, button { font-family: inherit; }
+    ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: #1e293b; } ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useMemo } = React;
+
+const STATUS = {
+  todo:       { label: "To Do",       dot: "#94a3b8" },
+  inprogress: { label: "In Progress", dot: "#f59e0b" },
+  done:       { label: "Done",        dot: "#22c55e" },
+  revisit:    { label: "Revisit",     dot: "#ef4444" },
+};
+
+const DIFFICULTY = {
+  Easy:   { color: "#22c55e", bg: "#dcfce7" },
+  Medium: { color: "#f59e0b", bg: "#fef3c7" },
+  Hard:   { color: "#ef4444", bg: "#fee2e2" },
+};
+
+const SECTION_COLORS = {
+  "I. Two Pointer":          { accent: "#6366f1" },
+  "II. Sliding Window":      { accent: "#8b5cf6" },
+  "III. Tree Traversal":     { accent: "#10b981" },
+  "IV. Graph Traversal":     { accent: "#0ea5e9" },
+  "V. Dynamic Programming":  { accent: "#f59e0b" },
+  "VI. Heap":                { accent: "#ef4444" },
+  "VII. Backtracking":       { accent: "#ec4899" },
+  "VIII. Greedy":            { accent: "#14b8a6" },
+  "IX. Binary Search":       { accent: "#f97316" },
+  "X. Stack":                { accent: "#64748b" },
+  "XI. Bit Manipulation":    { accent: "#a855f7" },
+  "XII. Linked List":        { accent: "#06b6d4" },
+};
+
+function guessDifficulty(problem) {
+  const hard = ["Maximum Path Sum","Serialize","Word Ladder II","Edit Distance","Burst Balloons","Median of Two","N-Queens","Sudoku","Longest Increasing Subsequence II","Alien Dictionary","Strongly Connected","Bridges","Articulation","Kosaraju","Tarjan","Critical Connections","Parallel Courses III","Maximum Employees","Minimum Weighted","Minimum Spanning","Minimum Obstacle"];
+  const easy = ["Two Sum","Reverse String","Valid Parentheses","Fibonacci","Power of Two","Single Number","Climbing Stairs","Move Zeroes","Remove Duplicates","Reverse Linked List","Happy Number","Missing Number","Binary Search"];
+  const n = problem.toLowerCase();
+  if (hard.some(h => n.includes(h.toLowerCase()))) return "Hard";
+  if (easy.some(e => n.includes(e.toLowerCase()))) return "Easy";
+  return "Medium";
+}
+
+const RAW_DATA = [
+  { section:"I. Two Pointer",         pattern:"Pattern 1: Converging",                    problems:["11. Container With Most Water","15. 3Sum","16. 3Sum Closest","18. 4Sum","167. Two Sum II","349. Intersection of Two Arrays","881. Boats to Save People","977. Squares of a Sorted Array","259. 3Sum Smaller"] },
+  { section:"I. Two Pointer",         pattern:"Pattern 2: Fast & Slow",                   problems:["141. Linked List Cycle","202. Happy Number","287. Find the Duplicate Number","392. Is Subsequence"] },
+  { section:"I. Two Pointer",         pattern:"Pattern 3: Fixed Separation",              problems:["19. Remove Nth Node From End","876. Middle of the Linked List","2095. Delete the Middle Node"] },
+  { section:"I. Two Pointer",         pattern:"Pattern 4: In-place Array Modification",   problems:["26. Remove Duplicates from Sorted Array","27. Remove Element","75. Sort Colors","80. Remove Duplicates II","283. Move Zeroes","443. String Compression","905. Sort Array By Parity"] },
+  { section:"I. Two Pointer",         pattern:"Pattern 5: String Comparison",             problems:["844. Backspace String Compare","1598. Crawler Log Folder","2390. Removing Stars From a String"] },
+  { section:"I. Two Pointer",         pattern:"Pattern 6: Expanding From Center",         problems:["5. Longest Palindromic Substring","647. Palindromic Substrings"] },
+  { section:"I. Two Pointer",         pattern:"Pattern 7: String Reversal",               problems:["151. Reverse Words in a String","344. Reverse String","345. Reverse Vowels","541. Reverse String II"] },
+  { section:"II. Sliding Window",     pattern:"Pattern 8: Fixed Size",                    problems:["346. Moving Average from Data Stream","643. Maximum Average Subarray I","2985. Calculate Compressed Mean"] },
+  { section:"II. Sliding Window",     pattern:"Pattern 9: Variable Size",                 problems:["3. Longest Substring Without Repeating","76. Minimum Window Substring","209. Minimum Size Subarray Sum","219. Contains Duplicate II","424. Longest Repeating Character Replacement","713. Subarray Product Less Than K","904. Fruit Into Baskets","1004. Max Consecutive Ones III"] },
+  { section:"II. Sliding Window",     pattern:"Pattern 10: Monotonic Queue",              problems:["239. Sliding Window Maximum","862. Shortest Subarray with Sum At Least K","1696. Jump Game VI"] },
+  { section:"II. Sliding Window",     pattern:"Pattern 11: Character Frequency Matching", problems:["1. Two Sum","438. Find All Anagrams","567. Permutation in String"] },
+  { section:"III. Tree Traversal",    pattern:"Pattern 12: Level Order Traversal",        problems:["102. Binary Tree Level Order Traversal","103. Zigzag Level Order Traversal","199. Binary Tree Right Side View","515. Find Largest Value in Each Row","1161. Maximum Level Sum"] },
+  { section:"III. Tree Traversal",    pattern:"Pattern 13: Recursive Preorder",           problems:["100. Same Tree","101. Symmetric Tree","105. Construct Binary Tree","114. Flatten Binary Tree to Linked List","226. Invert Binary Tree","257. Binary Tree Paths"] },
+  { section:"III. Tree Traversal",    pattern:"Pattern 14: Recursive Inorder",            problems:["94. Binary Tree Inorder Traversal","98. Validate Binary Search Tree","173. BST Iterator","230. Kth Smallest in BST","530. Minimum Absolute Difference in BST"] },
+  { section:"III. Tree Traversal",    pattern:"Pattern 15: Recursive Postorder",          problems:["104. Maximum Depth of Binary Tree","110. Balanced Binary Tree","124. Binary Tree Maximum Path Sum","543. Diameter of Binary Tree","337. House Robber III","863. All Nodes Distance K"] },
+  { section:"III. Tree Traversal",    pattern:"Pattern 16: Lowest Common Ancestor",       problems:["235. LCA of BST","236. LCA of Binary Tree"] },
+  { section:"III. Tree Traversal",    pattern:"Pattern 17: Serialization",                problems:["297. Serialize and Deserialize Binary Tree","572. Subtree of Another Tree","652. Find Duplicate Subtrees"] },
+  { section:"IV. Graph Traversal",    pattern:"Pattern 18: DFS - Island Counting",        problems:["130. Surrounded Regions","200. Number of Islands","417. Pacific Atlantic Water Flow","547. Number of Provinces","695. Max Area of Island","733. Flood Fill","841. Keys and Rooms"] },
+  { section:"IV. Graph Traversal",    pattern:"Pattern 19: BFS - Island Counting",        problems:["542. 01 Matrix","994. Rotting Oranges","1091. Shortest Path in Binary Matrix"] },
+  { section:"IV. Graph Traversal",    pattern:"Pattern 20: DFS - Cycle Detection",        problems:["207. Course Schedule","210. Course Schedule II","802. Find Eventual Safe States"] },
+  { section:"IV. Graph Traversal",    pattern:"Pattern 21: BFS - Topological Sort",       problems:["210. Course Schedule II","269. Alien Dictionary","310. Minimum Height Trees","1857. Largest Color Value in Directed Graph","2050. Parallel Courses III"] },
+  { section:"IV. Graph Traversal",    pattern:"Pattern 22: Deep Copy / Cloning",          problems:["133. Clone Graph","138. Copy List with Random Pointer"] },
+  { section:"IV. Graph Traversal",    pattern:"Pattern 23: Shortest Path (Dijkstra)",     problems:["743. Network Delay Time","778. Swim in Rising Water","1514. Path with Maximum Probability","1631. Path With Minimum Effort","2812. Find the Safest Path in a Grid"] },
+  { section:"IV. Graph Traversal",    pattern:"Pattern 24: Shortest Path (Bellman-Ford)", problems:["787. Cheapest Flights Within K Stops","1129. Shortest Path with Alternating Colors"] },
+  { section:"IV. Graph Traversal",    pattern:"Pattern 25: Union-Find",                   problems:["200. Number of Islands","261. Graph Valid Tree","547. Number of Provinces","684. Redundant Connection","721. Accounts Merge","952. Largest Component Size by Common Factor"] },
+  { section:"IV. Graph Traversal",    pattern:"Pattern 26: Strongly Connected Components",problems:["1192. Critical Connections in a Network","2127. Maximum Employees to Be Invited to a Meeting"] },
+  { section:"IV. Graph Traversal",    pattern:"Pattern 27: Bridges & Articulation Points",problems:["1192. Critical Connections in a Network","2360. Longest Cycle in a Graph"] },
+  { section:"IV. Graph Traversal",    pattern:"Pattern 28: Minimum Spanning Tree",        problems:["1135. Connecting Cities With Minimum Cost","1584. Min Cost to Connect All Points","1489. Find Critical Edges in MST"] },
+  { section:"IV. Graph Traversal",    pattern:"Pattern 29: Bidirectional BFS",            problems:["127. Word Ladder","126. Word Ladder II","815. Bus Routes"] },
+  { section:"V. Dynamic Programming", pattern:"Pattern 30: Fibonacci Style",              problems:["70. Climbing Stairs","91. Decode Ways","198. House Robber","213. House Robber II","509. Fibonacci Number","740. Delete and Earn","746. Min Cost Climbing Stairs"] },
+  { section:"V. Dynamic Programming", pattern:"Pattern 31: Kadane's Algorithm",           problems:["53. Maximum Subarray","918. Maximum Sum Circular Subarray","152. Maximum Product Subarray"] },
+  { section:"V. Dynamic Programming", pattern:"Pattern 32: Coin Change / Unbounded Knapsack", problems:["322. Coin Change","377. Combination Sum IV","518. Coin Change II"] },
+  { section:"V. Dynamic Programming", pattern:"Pattern 33: 0/1 Knapsack",                problems:["416. Partition Equal Subset Sum","494. Target Sum"] },
+  { section:"V. Dynamic Programming", pattern:"Pattern 34: Word Break Style",             problems:["139. Word Break","140. Word Break II"] },
+  { section:"V. Dynamic Programming", pattern:"Pattern 35: Longest Common Subsequence",   problems:["1143. Longest Common Subsequence","1092. Shortest Common Supersequence","1312. Minimum Insertion Steps to Make Palindrome"] },
+  { section:"V. Dynamic Programming", pattern:"Pattern 36: Edit Distance",                problems:["72. Edit Distance","583. Delete Operation for Two Strings","712. Minimum ASCII Delete Sum"] },
+  { section:"V. Dynamic Programming", pattern:"Pattern 37: Unique Paths on Grid",         problems:["62. Unique Paths","63. Unique Paths II","64. Minimum Path Sum","120. Triangle","221. Maximal Square","931. Minimum Falling Path Sum"] },
+  { section:"V. Dynamic Programming", pattern:"Pattern 38: Interval DP",                  problems:["312. Burst Balloons","546. Remove Boxes"] },
+  { section:"V. Dynamic Programming", pattern:"Pattern 39: Catalan Numbers",              problems:["95. Unique Binary Search Trees II","96. Unique Binary Search Trees","241. Different Ways to Add Parentheses"] },
+  { section:"V. Dynamic Programming", pattern:"Pattern 40: Longest Increasing Subsequence",problems:["300. Longest Increasing Subsequence","354. Russian Doll Envelopes","1671. Minimum Removals to Make Mountain Array"] },
+  { section:"V. Dynamic Programming", pattern:"Pattern 41: Stock Problems",               problems:["121. Best Time to Buy and Sell Stock","122. Best Time to Buy and Sell Stock II","123. Best Time to Buy and Sell Stock III","309. Buy and Sell Stock with Cooldown"] },
+  { section:"VI. Heap",               pattern:"Pattern 42: Top K Elements",               problems:["215. Kth Largest Element","347. Top K Frequent Elements","451. Sort Characters By Frequency","703. Kth Largest in Stream","973. K Closest Points to Origin","1046. Last Stone Weight"] },
+  { section:"VI. Heap",               pattern:"Pattern 43: Two Heaps for Median",         problems:["295. Find Median from Data Stream","1825. Finding MK Average"] },
+  { section:"VI. Heap",               pattern:"Pattern 44: K-way Merge",                  problems:["23. Merge k Sorted Lists","373. Find K Pairs with Smallest Sums","378. Kth Smallest in Sorted Matrix","632. Smallest Range Covering K Lists"] },
+  { section:"VI. Heap",               pattern:"Pattern 45: Scheduling / Minimum Cost",    problems:["253. Meeting Rooms II","767. Reorganize String","857. Minimum Cost to Hire K Workers","1834. Single-Threaded CPU","2402. Meeting Rooms III"] },
+  { section:"VII. Backtracking",      pattern:"Pattern 46: Subsets",                      problems:["17. Letter Combinations of a Phone Number","77. Combinations","78. Subsets","90. Subsets II"] },
+  { section:"VII. Backtracking",      pattern:"Pattern 47: Permutations",                 problems:["31. Next Permutation","46. Permutations","60. Permutation Sequence"] },
+  { section:"VII. Backtracking",      pattern:"Pattern 48: Combination Sum",              problems:["39. Combination Sum","40. Combination Sum II"] },
+  { section:"VII. Backtracking",      pattern:"Pattern 49: Parentheses Generation",       problems:["22. Generate Parentheses","301. Remove Invalid Parentheses"] },
+  { section:"VII. Backtracking",      pattern:"Pattern 50: Word Search in Grid",          problems:["79. Word Search","212. Word Search II"] },
+  { section:"VII. Backtracking",      pattern:"Pattern 51: N-Queens / Constraint Satisfaction", problems:["37. Sudoku Solver","51. N-Queens"] },
+  { section:"VII. Backtracking",      pattern:"Pattern 52: Palindrome Partitioning",      problems:["131. Palindrome Partitioning","132. Palindrome Partitioning II"] },
+  { section:"VIII. Greedy",           pattern:"Pattern 53: Interval Merging",             problems:["56. Merge Intervals","57. Insert Interval","986. Interval List Intersections","2406. Divide Intervals Into Minimum Groups"] },
+  { section:"VIII. Greedy",           pattern:"Pattern 54: Jump Game",                    problems:["45. Jump Game II","55. Jump Game"] },
+  { section:"VIII. Greedy",           pattern:"Pattern 55: Buy/Sell Stock",               problems:["121. Best Time to Buy and Sell Stock","122. Best Time to Buy and Sell Stock II"] },
+  { section:"VIII. Greedy",           pattern:"Pattern 56: Gas Station Circuit",          problems:["134. Gas Station"] },
+  { section:"VIII. Greedy",           pattern:"Pattern 57: Task Scheduling",              problems:["621. Task Scheduler","767. Reorganize String","1054. Distant Barcodes"] },
+  { section:"VIII. Greedy",           pattern:"Pattern 58: Sorting Based",                problems:["455. Assign Cookies","135. Candy","406. Queue Reconstruction by Height","1029. Two City Scheduling"] },
+  { section:"IX. Binary Search",      pattern:"Pattern 59: On Sorted Array",              problems:["35. Search Insert Position","69. Sqrt(x)","74. Search a 2D Matrix","278. First Bad Version","704. Binary Search","1539. Kth Missing Positive Number"] },
+  { section:"IX. Binary Search",      pattern:"Pattern 60: Rotated Sorted Array",         problems:["33. Search in Rotated Sorted Array","81. Search in Rotated Sorted Array II","153. Find Minimum in Rotated Sorted Array","162. Find Peak Element","852. Peak Index in Mountain Array"] },
+  { section:"IX. Binary Search",      pattern:"Pattern 61: On Answer / Condition",        problems:["410. Split Array Largest Sum","875. Koko Eating Bananas","1011. Capacity To Ship Packages Within D Days","1760. Minimum Limit of Balls in a Bag","2226. Maximum Candies Allocated to K Children"] },
+  { section:"IX. Binary Search",      pattern:"Pattern 62: Find First/Last Occurrence",   problems:["34. Find First and Last Position of Element","658. Find K Closest Elements"] },
+  { section:"IX. Binary Search",      pattern:"Pattern 63: Median Across Two Sorted Arrays", problems:["4. Median of Two Sorted Arrays","719. Find K-th Smallest Pair Distance","378. Kth Smallest in Sorted Matrix"] },
+  { section:"X. Stack",               pattern:"Pattern 64: Valid Parentheses Matching",   problems:["20. Valid Parentheses","32. Longest Valid Parentheses","921. Minimum Add to Make Parentheses Valid","1249. Minimum Remove to Make Valid Parentheses"] },
+  { section:"X. Stack",               pattern:"Pattern 65: Monotonic Stack",              problems:["402. Remove K Digits","496. Next Greater Element I","503. Next Greater Element II","739. Daily Temperatures","907. Sum of Subarray Minimums","962. Maximum Width Ramp"] },
+  { section:"X. Stack",               pattern:"Pattern 66: Expression Evaluation",        problems:["150. Evaluate Reverse Polish Notation","224. Basic Calculator","227. Basic Calculator II"] },
+  { section:"X. Stack",               pattern:"Pattern 67: Simulation Helper",            problems:["71. Simplify Path","394. Decode String","735. Asteroid Collision"] },
+  { section:"X. Stack",               pattern:"Pattern 68: Min Stack Design",             problems:["155. Min Stack","895. Maximum Frequency Stack","901. Online Stock Span"] },
+  { section:"X. Stack",               pattern:"Pattern 69: Largest Rectangle in Histogram", problems:["84. Largest Rectangle in Histogram","85. Maximal Rectangle"] },
+  { section:"XI. Bit Manipulation",   pattern:"Pattern 70: Bitwise XOR",                  problems:["136. Single Number","137. Single Number II","268. Missing Number","389. Find the Difference"] },
+  { section:"XI. Bit Manipulation",   pattern:"Pattern 71: Counting Set Bits",            problems:["191. Number of 1 Bits","231. Power of Two","477. Total Hamming Distance"] },
+  { section:"XI. Bit Manipulation",   pattern:"Pattern 72: Bitwise DP",                   problems:["338. Counting Bits","1442. Count Triplets That Can Form Two Arrays of Equal XOR"] },
+  { section:"XI. Bit Manipulation",   pattern:"Pattern 73: Power of Two/Four Check",      problems:["231. Power of Two","342. Power of Four"] },
+  { section:"XII. Linked List",        pattern:"Pattern 74: In-place Reversal",            problems:["206. Reverse Linked List","92. Reverse Linked List II","25. Reverse Nodes in k-Group","234. Palindrome Linked List"] },
+  { section:"XII. Linked List",        pattern:"Pattern 75: Merging Two Sorted Lists",     problems:["21. Merge Two Sorted Lists","23. Merge k Sorted Lists"] },
+  { section:"XII. Linked List",        pattern:"Pattern 76: Addition of Numbers",          problems:["2. Add Two Numbers","369. Plus One Linked List"] },
+  { section:"XII. Linked List",        pattern:"Pattern 77: Intersection Detection",       problems:["160. Intersection of Two Linked Lists"] },
+];
+
+const STORAGE_KEY = "dsa-tracker-v1";
+function loadStatuses() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch { return {}; } }
+function saveStatuses(s) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch {} }
+
+// ── ProblemRow ───────────────────────────────────────────────────────────────
+function ProblemRow({ problem, status, difficulty, onStatusChange }) {
+  const st   = STATUS[status];
+  const diff = DIFFICULTY[difficulty];
+  const [open, setOpen] = useState(false);
+
+  // close dropdown on outside click
+  React.useEffect(() => {
+    if (!open) return;
+    const handler = () => setOpen(false);
+    document.addEventListener("click", handler);
+    return () => document.removeEventListener("click", handler);
+  }, [open]);
+
+  const lcNum = problem.match(/^(\d+)\./)?.[1];
+  const lcLink = lcNum ? `https://leetcode.com/problems/` : null;
+
+  return (
+    <div style={{ display:"flex", alignItems:"center", gap:8, padding:"7px 10px", background:"#0f172a", borderRadius:7 }}>
+      <div style={{ width:8, height:8, borderRadius:"50%", background:st.dot, flexShrink:0 }} />
+      <span style={{ flex:1, fontSize:12.5, color:status==="done"?"#475569":"#cbd5e1", textDecoration:status==="done"?"line-through":"none" }}>{problem}</span>
+      <span style={{ fontSize:10, fontWeight:700, color:diff.color, background:diff.bg, border:`1px solid ${diff.color}55`, borderRadius:4, padding:"1px 6px", flexShrink:0 }}>{difficulty}</span>
+      <div style={{ position:"relative" }} onClick={e => e.stopPropagation()}>
+        <button
+          onClick={() => setOpen(o => !o)}
+          style={{ background:"#1e293b", border:`1px solid ${st.dot}66`, borderRadius:6, padding:"3px 9px", cursor:"pointer", fontSize:11, fontWeight:600, color:st.dot, whiteSpace:"nowrap" }}
+        >{st.label} ▾</button>
+        {open && (
+          <div style={{ position:"absolute", right:0, top:"calc(100% + 4px)", background:"#1e293b", border:"1px solid #334155", borderRadius:8, zIndex:50, minWidth:120, overflow:"hidden", boxShadow:"0 8px 24px #00000088" }}>
+            {Object.entries(STATUS).map(([k, v]) => (
+              <button key={k} onClick={() => { onStatusChange(k); setOpen(false); }}
+                style={{ width:"100%", display:"flex", alignItems:"center", gap:8, padding:"9px 12px", background:k===status?"#334155":"transparent", border:"none", cursor:"pointer", fontSize:12, color:v.dot, textAlign:"left" }}>
+                <div style={{ width:7, height:7, borderRadius:"50%", background:v.dot }} />
+                {v.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── SectionOverview ──────────────────────────────────────────────────────────
+function SectionOverview({ allProblems, statuses }) {
+  const sections = [...new Set(RAW_DATA.map(d => d.section))];
+  return (
+    <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(240px,1fr))", gap:12 }}>
+      {sections.map(section => {
+        const probs = allProblems.filter(p => p.section === section);
+        const done  = probs.filter(p => statuses[p.key] === "done").length;
+        const pct   = Math.round((done / probs.length) * 100);
+        const sc    = SECTION_COLORS[section] || { accent:"#6366f1" };
+        return (
+          <div key={section} style={{ background:"#1e293b", borderRadius:10, padding:16, border:"1px solid #334155" }}>
+            <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:10 }}>
+              <div style={{ width:10, height:10, borderRadius:3, background:sc.accent, flexShrink:0 }} />
+              <span style={{ flex:1, fontSize:12, fontWeight:700, color:"#e2e8f0" }}>{section}</span>
+              <span style={{ fontSize:11, fontWeight:700, color:pct===100?"#22c55e":sc.accent }}>{pct}%</span>
+            </div>
+            <div style={{ height:4, background:"#0f172a", borderRadius:99, marginBottom:10, overflow:"hidden" }}>
+              <div style={{ width:`${pct}%`, height:"100%", background:sc.accent, borderRadius:99, transition:"width 0.3s" }} />
+            </div>
+            <div style={{ display:"flex", justifyContent:"space-between", fontSize:11, color:"#475569", marginBottom:8 }}>
+              <span>{done} done</span><span>{probs.length} total</span>
+            </div>
+            <div style={{ display:"flex", gap:4, flexWrap:"wrap" }}>
+              {Object.entries(STATUS).map(([k, v]) => {
+                const count = probs.filter(p => (statuses[p.key]||"todo") === k).length;
+                return count > 0 ? (
+                  <span key={k} style={{ fontSize:10, padding:"2px 7px", borderRadius:4, background:v.dot+"22", color:v.dot, fontWeight:700 }}>{count} {v.label}</span>
+                ) : null;
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ── App ──────────────────────────────────────────────────────────────────────
+function App() {
+  const [statuses,  setStatuses]  = useState(loadStatuses);
+  const [search,    setSearch]    = useState("");
+  const [fStatus,   setFStatus]   = useState("all");
+  const [fSection,  setFSection]  = useState("all");
+  const [expanded,  setExpanded]  = useState({});
+  const [tab,       setTab]       = useState("tracker");
+
+  const setStatus = (key, val) => setStatuses(prev => { const next={...prev,[key]:val}; saveStatuses(next); return next; });
+
+  const allProblems = useMemo(() => {
+    const list = [];
+    RAW_DATA.forEach(({ section, pattern, problems }) =>
+      problems.forEach(p => list.push({ section, pattern, problem:p, key:`${pattern}::${p}`, difficulty:guessDifficulty(p) }))
+    );
+    return list;
+  }, []);
+
+  const stats = useMemo(() => {
+    const total      = allProblems.length;
+    const done       = allProblems.filter(p => statuses[p.key]==="done").length;
+    const inprogress = allProblems.filter(p => statuses[p.key]==="inprogress").length;
+    const revisit    = allProblems.filter(p => statuses[p.key]==="revisit").length;
+    const todo       = total - done - inprogress - revisit;
+    return { total, done, inprogress, revisit, todo, pct: Math.round((done/total)*100) };
+  }, [statuses, allProblems]);
+
+  const sections = useMemo(() => [...new Set(RAW_DATA.map(d => d.section))], []);
+
+  const filtered = useMemo(() => {
+    const q = search.toLowerCase();
+    return RAW_DATA.map(({ section, pattern, problems }) => ({
+      section, pattern,
+      problems: problems.filter(p => {
+        const key = `${pattern}::${p}`;
+        return (!q || p.toLowerCase().includes(q) || pattern.toLowerCase().includes(q))
+            && (fStatus  === "all" || (statuses[key]||"todo") === fStatus)
+            && (fSection === "all" || section === fSection);
+      }),
+    })).filter(g => g.problems.length > 0);
+  }, [search, fStatus, fSection, statuses]);
+
+  const toggle = pat => setExpanded(prev => ({ ...prev, [pat]: !(prev[pat] !== false) }));
+
+  const inp = { background:"#1e293b", border:"1px solid #334155", borderRadius:8, padding:"8px 12px", color:"#e2e8f0", fontSize:13, outline:"none" };
+
+  return (
+    <div style={{ fontFamily:"inherit", background:"#0f172a", minHeight:"100vh", color:"#e2e8f0" }}>
+
+      {/* ── Header ── */}
+      <div style={{ background:"linear-gradient(135deg,#1e293b 0%,#0f172a 100%)", borderBottom:"1px solid #1e293b", padding:"24px 20px 0" }}>
+        <div style={{ maxWidth:900, margin:"0 auto" }}>
+          <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:4 }}>
+            <div style={{ width:9, height:9, borderRadius:"50%", background:"#6366f1", boxShadow:"0 0 12px #6366f1" }} />
+            <span style={{ fontSize:11, fontWeight:700, letterSpacing:3, textTransform:"uppercase", color:"#6366f1" }}>Thita Patterns Sheet</span>
+          </div>
+          <h1 style={{ fontSize:26, fontWeight:800, color:"#f8fafc", letterSpacing:-0.5, marginBottom:2 }}>DSA Question Tracker</h1>
+          <p style={{ color:"#64748b", fontSize:13, marginBottom:20 }}>73 patterns · {stats.total} problems · by Swati Ahuja</p>
+
+          {/* Progress bar */}
+          <div style={{ marginBottom:16 }}>
+            <div style={{ display:"flex", justifyContent:"space-between", marginBottom:6 }}>
+              <span style={{ fontSize:12, color:"#94a3b8" }}>Overall Progress</span>
+              <span style={{ fontSize:13, fontWeight:700, color:"#22c55e" }}>{stats.pct}% complete</span>
+            </div>
+            <div style={{ height:6, background:"#1e293b", borderRadius:99, overflow:"hidden" }}>
+              <div style={{ height:"100%", width:`${stats.pct}%`, background:"linear-gradient(90deg,#6366f1,#22c55e)", borderRadius:99, transition:"width 0.4s ease" }} />
+            </div>
+          </div>
+
+          {/* Stat pills */}
+          <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:4 }}>
+            {[["To Do",stats.todo,"#94a3b8"],["In Progress",stats.inprogress,"#f59e0b"],["Done",stats.done,"#22c55e"],["Revisit",stats.revisit,"#ef4444"]].map(([label,val,col]) => (
+              <div key={label} style={{ background:"#1e293b", borderRadius:8, padding:"7px 14px", display:"flex", alignItems:"center", gap:8 }}>
+                <div style={{ width:8, height:8, borderRadius:"50%", background:col }} />
+                <span style={{ fontSize:13, fontWeight:700, color:col }}>{val}</span>
+                <span style={{ fontSize:11, color:"#475569" }}>{label}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Tabs */}
+          <div style={{ display:"flex", marginTop:20 }}>
+            {[["tracker","All Problems"],["sections","By Section"]].map(([key,label]) => (
+              <button key={key} onClick={() => setTab(key)}
+                style={{ padding:"10px 18px", border:"none", background:"none", cursor:"pointer", fontSize:13, fontWeight:600,
+                  color:tab===key?"#6366f1":"#475569", borderBottom:tab===key?"2px solid #6366f1":"2px solid transparent", transition:"all 0.15s" }}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ── Controls ── */}
+      <div style={{ background:"#0f172a", padding:"14px 20px", position:"sticky", top:0, zIndex:10, borderBottom:"1px solid #1e293b" }}>
+        <div style={{ maxWidth:900, margin:"0 auto", display:"flex", gap:10, flexWrap:"wrap" }}>
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search problems or patterns…"
+            style={{ ...inp, flex:1, minWidth:180 }} />
+          <select value={fStatus} onChange={e => setFStatus(e.target.value)} style={{ ...inp, cursor:"pointer" }}>
+            <option value="all">All statuses</option>
+            {Object.entries(STATUS).map(([k,v]) => <option key={k} value={k}>{v.label}</option>)}
+          </select>
+          <select value={fSection} onChange={e => setFSection(e.target.value)} style={{ ...inp, cursor:"pointer", maxWidth:190 }}>
+            <option value="all">All sections</option>
+            {sections.map(s => <option key={s} value={s}>{s}</option>)}
+          </select>
+          {(search || fStatus!=="all" || fSection!=="all") && (
+            <button onClick={() => { setSearch(""); setFStatus("all"); setFSection("all"); }}
+              style={{ background:"#ef4444", border:"none", borderRadius:8, padding:"8px 14px", color:"white", fontSize:12, fontWeight:600, cursor:"pointer" }}>
+              Clear
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* ── Main ── */}
+      <div style={{ maxWidth:900, margin:"0 auto", padding:"16px 20px 60px" }}>
+        {tab === "sections" ? (
+          <SectionOverview allProblems={allProblems} statuses={statuses} />
+        ) : filtered.length === 0 ? (
+          <div style={{ textAlign:"center", padding:"80px 0", color:"#475569" }}>
+            <div style={{ fontSize:40, marginBottom:12 }}>🔍</div>
+            <div style={{ fontSize:16, fontWeight:600 }}>No problems match your filters</div>
+            <div style={{ fontSize:13, marginTop:6 }}>Try clearing the filters above</div>
+          </div>
+        ) : (
+          filtered.map(({ section, pattern, problems }) => {
+            const sc      = SECTION_COLORS[section] || { accent:"#6366f1" };
+            const done    = problems.filter(p => statuses[`${pattern}::${p}`]==="done").length;
+            const isOpen  = expanded[pattern] !== false;
+            return (
+              <div key={pattern} style={{ marginBottom:8, border:"1px solid #1e293b", borderRadius:10, overflow:"hidden", background:"#1e293b" }}>
+                <button onClick={() => toggle(pattern)}
+                  style={{ width:"100%", display:"flex", alignItems:"center", gap:10, padding:"12px 14px", background:"none", border:"none", cursor:"pointer", textAlign:"left" }}>
+                  <div style={{ width:3, height:32, borderRadius:2, background:sc.accent, flexShrink:0 }} />
+                  <div style={{ flex:1 }}>
+                    <div style={{ fontSize:10, fontWeight:700, color:sc.accent, marginBottom:2, textTransform:"uppercase", letterSpacing:0.5 }}>{section}</div>
+                    <div style={{ fontSize:13, fontWeight:600, color:"#e2e8f0" }}>{pattern}</div>
+                  </div>
+                  <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+                    <span style={{ fontSize:11, color:done===problems.length?"#22c55e":"#64748b", fontWeight:700 }}>{done}/{problems.length}</span>
+                    <div style={{ width:36, height:4, background:"#0f172a", borderRadius:99 }}>
+                      <div style={{ width:`${(done/problems.length)*100}%`, height:"100%", background:sc.accent, borderRadius:99 }} />
+                    </div>
+                    <span style={{ color:"#475569", fontSize:13 }}>{isOpen?"▾":"▸"}</span>
+                  </div>
+                </button>
+                {isOpen && (
+                  <div style={{ padding:"0 14px 12px", display:"flex", flexDirection:"column", gap:4 }}>
+                    {problems.map(p => {
+                      const key = `${pattern}::${p}`;
+                      return (
+                        <ProblemRow key={key} problem={p} status={statuses[key]||"todo"} difficulty={guessDifficulty(p)}
+                          onStatusChange={s => setStatus(key, s)} />
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
